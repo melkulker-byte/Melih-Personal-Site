@@ -1,0 +1,6 @@
+{
+  // The site is plain files, so it needs no Worker code and no Astro adapter.
+  "name": "melih-personal-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}

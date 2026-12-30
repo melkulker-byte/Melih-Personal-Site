@@ -1,0 +1,86 @@
+---
+import { bridge, farCity, stars, trees, windows } from '../lib/skyline';
+---
+
+<svg
+  viewBox="0 0 1440 560"
+  preserveAspectRatio="xMidYMax slice"
+  role="img"
+  aria-label="The Boston skyline across the Charles River, with the State House dome, the Hancock and Prudential towers, and a red train crossing the Longfellow Bridge"
+>
+  <path class="stars" d={stars()}></path>
+
+  <g class="layer" style="--depth: 14"><path class="far" d={farCity()}></path></g>
+
+  <g class="layer" style="--depth: 30">
+    {/* Downtown and the Custom House Tower */}
+    <path class="mid" d="M258 250h54v190h-54zM330 296h46v144h-46zM386 226h50v214h-50zM548 262h52v178h-52zM612 300h40v140h-40zM812 318h70v122h-70zM1000 300h58v140h-58zM1250 306h72v134h-72zM1340 338h60v102h-60zM455 306h50v134h-50zM462 256h36v52h-36zM464 257l16-46 16 46z"></path>
+    {/* The Hancock, 111 Huntington and the Prudential */}
+    <path class="tall" d="M905 440V128l64-12v324zM1080 440V216h54v224zM1085 218l5-26h34l5 26zM1152 440V162h78v278zM1160 164v-14h62v14zM1189 152V92h5v60z"></path>
+    <path fill-opacity="0.18" d="M957 118l12-2v324h-12zM1218 162h12v278h-12zM1122 216h12v224h-12zM424 226h12v214h-12zM300 250h12v190h-12zM588 262h12v178h-12z"></path>
+    <path class="windows" d={windows()}></path>
+    <circle cx="480" cy="276" r="9" fill="#fff"></circle>
+    <path d="M480 270v6l4 3" stroke="#000" stroke-width="2" fill="none"></path>
+    {/* Beacon Hill and the State House */}
+    <path class="near" d="M600 440c50-34 100-44 150-44s110 12 160 44z"></path>
+    <path fill="#fff" d="M664 414v-30h132v30zM700 384v-16h60v16z"></path>
+    <path fill-opacity="0.22" d="M676 390h6v24h-6zM690 390h6v24h-6zM704 390h6v24h-6zM718 390h6v24h-6zM732 390h6v24h-6zM746 390h6v24h-6zM760 390h6v24h-6zM774 390h6v24h-6zM700 382h60v3h-60z"></path>
+    <path fill="#ffc21a" d="M699 369a31 34 0 0 1 62 0zM727 337v-15h6v15z"></path>
+    <path fill-opacity="0.16" d="M744 341a31 34 0 0 1 17 28h-14c1-10 0-20-3-28z"></path>
+  </g>
+
+  <path class="water" d="M0 438h1440v122H0z"></path>
+  <path class="ripples" d="M60 512h90M210 530h60M330 500h40M640 520h110M820 492h60M980 534h120M1180 504h70M1300 526h90M540 542h50M900 548h36"></path>
+
+  <g class="layer" style="--depth: 58">
+    {/* The train is cut off at x = 630, where the track goes behind Beacon Hill. */}
+    <clipPath id="shore"><path d="M-400 300h1030v130H-400z"></path></clipPath>
+    <g clip-path="url(#shore)">
+      <g class="train">
+        <path fill="#ff4b33" d="M0 382h92a5 5 0 0 1 5 5v23H0zM103 382h92v28h-97v-23a5 5 0 0 1 5-5zM201 382h92a10 10 0 0 1 10 10v18H201z"></path>
+        <path fill="#fff4d0" d="M8 389h15v10H8zM28 389h15v10H28zM48 389h15v10H48zM68 389h15v10H68zM111 389h15v10h-15zM131 389h15v10h-15zM151 389h15v10h-15zM171 389h15v10h-15zM209 389h15v10h-15zM229 389h15v10h-15zM249 389h15v10h-15zM272 389h22v10h-22z"></path>
+      </g>
+    </g>
+    <path class="near" d={bridge()}></path>
+    <path fill="#fff" fill-opacity="0.35" d="M-60 410h690v5H-60z"></path>
+    <path class="near" d={trees()}></path>
+  </g>
+
+  <g class="boats">
+    <path fill="#fff" d="M906 506l0-74 40 74zM898 506v-58l-26 58zM1106 478v-46l25 46zM1101 478v-36l-16 36zM1300 520v-66l36 66zM1293 520v-52l-24 52z"></path>
+    <path fill="#ff4b33" d="M868 511h84l-12 13h-58zM1083 482h52l-8 8h-36zM1264 525h78l-11 12h-54z"></path>
+  </g>
+</svg>
+
+<style>
+  svg {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: max(440px, 38.9cqw);
+    pointer-events: none;
+  }
+  path { transition: fill 1.3s ease; }
+  .far { fill: var(--far); }
+  .mid { fill: var(--mid); }
+  .tall { fill: var(--tall); }
+  .near { fill: var(--near); }
+  .water { fill: var(--water); }
+  .windows { fill: var(--window); fill-opacity: var(--window-strength); transition: fill 1.3s ease, fill-opacity 1.3s ease; }
+  .ripples { stroke: #fff; stroke-opacity: 0.35; stroke-width: 4; stroke-linecap: round; }
+  .stars { stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: var(--stars); transition: opacity 1.3s ease; }
+
+  /* --look runs from -0.5 to 0.5 as the mouse crosses the sky. Nearer layers move further. */
+  .layer { transform: translateX(calc(var(--look, 0) * var(--depth) * -1px)); transition: transform 0.7s var(--ease); }
+
+  .train { transform: translateX(260px); animation: ride 17s linear infinite; }
+  .boats { animation: sail 26s ease-in-out infinite alternate; }
+  @keyframes ride {
+    0% { transform: translateX(-330px); }
+    62%, 100% { transform: translateX(640px); }
+  }
+  @keyframes sail {
+    to { transform: translateX(-90px); }
+  }
+</style>

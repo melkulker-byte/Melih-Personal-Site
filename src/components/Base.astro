@@ -1,0 +1,39 @@
+---
+import '../styles/global.css';
+import { Font } from 'astro:assets';
+import { hasPlaceholders, person } from '../data/site';
+
+interface Props {
+  title: string;
+  hidden?: boolean;
+}
+const { title, hidden = hasPlaceholders } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site);
+const image = new URL('/social.png', Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={person.intro} />
+    {hidden && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={url} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#8fd3ff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={person.intro} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:alt" content={`${person.name}, above a drawing of the Boston skyline`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <Font cssVariable="--font-funnel-display" preload />
+    <Font cssVariable="--font-funnel-sans" preload />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

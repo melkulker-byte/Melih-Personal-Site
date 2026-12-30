@@ -1,0 +1,41 @@
+---
+import Base from '../components/Base.astro';
+import Hero from '../components/Hero.astro';
+import Projects from '../components/Projects.astro';
+import { person } from '../data/site';
+---
+
+<Base title={`${person.name}, software engineer`}>
+  <Hero />
+  <section aria-label="About">
+    <p class="intro display">{person.intro}</p>
+    <p class="background">{person.background}</p>
+  </section>
+  <Projects />
+  <footer>
+    <p class="talk display">Let's talk.</p>
+    <a class="solid-link" href={person.linkedin}>Message me on LinkedIn</a>
+  </footer>
+</Base>
+
+<style>
+  section {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    align-items: end;
+    gap: 24px 48px;
+    padding: 56px var(--gutter) 64px;
+  }
+  .intro { font-size: clamp(26px, 3.1cqw, 40px); font-weight: 500; line-height: 1.18; letter-spacing: -0.02em; text-wrap: pretty; }
+  .background { max-width: 34em; font-size: 18px; line-height: 1.55; }
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 28px;
+    padding: 56px var(--gutter) 40px;
+    border-top: 3px solid #000;
+  }
+  .talk { font-size: clamp(36px, 5.6cqw, 72px); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
+</style>

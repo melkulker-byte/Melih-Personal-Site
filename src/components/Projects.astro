@@ -1,0 +1,108 @@
+---
+import { projects } from '../data/site';
+import ProjectArt from './ProjectArt.astro';
+---
+
+<main>
+  {projects.map((project, i) => (
+    <article class:list={['project', { open: i === 0 }]} style={`--color: ${project.color}`}>
+      <h2>
+        <button type="button" aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={project.id}>
+          <span class="title display">{project.title}</span>
+          <svg class="plus" width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+            <path d="M19 3v32M3 19h32" stroke="#000" stroke-width="4" />
+          </svg>
+        </button>
+      </h2>
+      <div class="fold" id={project.id}>
+        <div class="clip">
+          <div class="content">
+            <div class="words">
+              <p>{project.text}</p>
+              <div class="facts">
+                <span>{project.fact}</span>
+                {project.link && <a class="solid-link" href={project.link.href}>{project.link.label}</a>}
+              </div>
+            </div>
+            <ProjectArt art={project.art} />
+          </div>
+        </div>
+      </div>
+    </article>
+  ))}
+</main>
+
+<style>
+  .project { border-top: 3px solid #000; background: #fff; transition: background-color 0.5s ease; }
+  .open { background: var(--color); }
+
+  h2 button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+    min-height: 96px;
+    padding: 18px var(--gutter);
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+  h2 button:focus-visible { outline-offset: -6px; }
+  .title {
+    font-size: clamp(32px, 5cqw, 64px);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    transition: font-size 0.5s var(--ease), padding-left 0.5s var(--ease);
+  }
+  .open .title { font-size: clamp(40px, 7cqw, 90px); }
+  h2 button:hover .title { padding-left: 22px; }
+  .plus { flex: none; transition: transform 0.5s var(--ease); }
+  .open .plus { transform: rotate(45deg); }
+
+  .fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.65s var(--ease); }
+  .open .fold { grid-template-rows: 1fr; }
+  /* visibility also keeps closed rows away from the keyboard and screen readers. */
+  .clip { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0.65s; }
+  .open .clip { visibility: visible; }
+  .content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 32px 48px;
+    padding: 14px var(--gutter) 40px;
+    opacity: 0;
+    transform: translateY(36px);
+    transition: opacity 0.45s ease 0.12s, transform 0.65s var(--ease);
+  }
+  .open .content { opacity: 1; transform: none; }
+  .words { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 32px; }
+  .words p { max-width: 28em; font-size: 21px; line-height: 1.5; }
+  .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; font-size: 18px; font-weight: 600; }
+
+  /* Without JavaScript nothing can be opened, so show everything. */
+  @media (scripting: none) {
+    .fold { grid-template-rows: 1fr; }
+    .clip { visibility: visible; }
+    .content { opacity: 1; transform: none; }
+    .plus { display: none; }
+  }
+</style>
+
+<script>
+  const rows = [...document.querySelectorAll<HTMLElement>('.project')].map((row) => ({
+    row,
+    button: row.querySelector('button')!,
+  }));
+
+  for (const { row: clicked, button } of rows) {
+    button.addEventListener('click', () => {
+      const opening = !clicked.classList.contains('open');
+      for (const { row, button } of rows) {
+        const open = row === clicked && opening;
+        row.classList.toggle('open', open);
+        button.setAttribute('aria-expanded', String(open));
+      }
+    });
+  }
+</script>
