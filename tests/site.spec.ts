@@ -63,6 +63,27 @@ test('has no accessibility problems at any time of day', async ({ page }) => {
   }
 });
 
+test('the train crosses the whole city, from off the left edge to off the right', async ({ page }) => {
+  const trainAt = (progress: number) =>
+    page.locator('.train').evaluate((train, progress) => {
+      const [ride] = train.getAnimations();
+      ride!.pause();
+      ride!.currentTime = Number(ride!.effect!.getTiming().duration) * progress;
+      const { left, right } = train.getBoundingClientRect();
+      return { left, right };
+    }, progress);
+  expect((await trainAt(0)).right).toBeLessThanOrEqual(0);
+  expect((await trainAt(0.9)).left).toBeGreaterThanOrEqual(page.viewportSize()!.width);
+});
+
+test('project pictures keep their shape on every screen', async ({ page }) => {
+  for (const width of [390, 768, 1280, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const box = (await page.locator('.content > svg').first().boundingBox())!;
+    expect(box.width / box.height, `${width}px`).toBeCloseTo(560 / 380, 1);
+  }
+});
+
 test('stands still when the visitor asks for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);

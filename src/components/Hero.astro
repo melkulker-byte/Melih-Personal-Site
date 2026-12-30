@@ -29,7 +29,8 @@ const times = ['day', 'dusk', 'night'] as const;
   .hero {
     position: relative;
     overflow: hidden;
-    height: clamp(600px, min(54cqw, 100vh), 1100px);
+    /* Fills the screen, but on very wide ones it grows past it so that the towers don't cover the name. */
+    height: max(600px, min(54cqw, max(100vh, 48cqw)));
     background: var(--sky);
     color: var(--ink);
     transition: background-color 1.3s ease, color 1.3s ease;
