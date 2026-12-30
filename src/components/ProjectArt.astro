@@ -1,0 +1,41 @@
+---
+import type { Project } from '../data/site';
+interface Props { art: Project['art'] }
+const { art } = Astro.props;
+---
+
+<svg viewBox="0 0 560 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  {art === 'chess' && (
+    <>
+      <rect width="560" height="380" fill="#ffd9cf" />
+      <path fill="#b3200a" d="M0 0h140v140H0zM280 0h140v140H280zM140 140h140v140H140zM420 140h140v140H420zM0 280h140v100H0zM280 280h140v100H280z" />
+      <g fill-opacity="0.22"><ellipse cx="226" cy="256" rx="62" ry="12" /><ellipse cx="496" cy="256" rx="60" ry="12" /></g>
+      <path fill="#fff" d="M178 250h92v-18h-10c-2-26-8-46-22-62a30 30 0 1 0-28 0c-14 16-20 36-22 62h-10z" />
+      <path fill="#ffc9bc" d="M238 170c14 16 20 36 22 62h10v18h-32z" />
+      <path d="M432 250h108v-20h-10c4-60-12-106-62-116l-8-18-16 24-34 46 18 16 34-18c-2 34-28 46-26 66h-4z" />
+      <circle cx="450" cy="146" r="5" fill="#ff7a5f" />
+    </>
+  )}
+  {art === 'shapes' && (
+    <>
+      <rect width="560" height="380" fill="#2a0f8a" />
+      <circle cx="190" cy="190" r="120" fill="#c3b3ff" />
+      <path fill="#8f78f2" d="M190 70a120 120 0 0 1 0 240z" />
+      <path fill="#ff7a5f" d="M330 310V70h170v240z" />
+      <path fill="#e2513a" d="M330 310l170-240v240z" />
+    </>
+  )}
+  {art === 'bars' && (
+    <>
+      <rect width="560" height="380" fill="#063b63" />
+      <path fill="#8fd3ff" d="M60 310h110V200H60z" />
+      <path fill="#ffd23f" d="M225 310h110V130H225z" />
+      <path fill="#ff7a5f" d="M390 310h110V60H390z" />
+      <path fill-opacity="0.16" d="M130 310h40V200h-40zM295 310h40V130h-40zM460 310h40V60h-40z" />
+    </>
+  )}
+</svg>
+
+<style>
+  svg { display: block; width: 100%; aspect-ratio: 560 / 380; max-height: 380px; }
+</style>

@@ -1,0 +1,150 @@
+---
+import { person } from '../data/site';
+import Skyline from './Skyline.astro';
+
+const times = ['day', 'dusk', 'night'] as const;
+---
+
+<header class="hero" data-time="day">
+  <button class="sun" type="button" aria-label="Change the time of day"></button>
+  <div class="top">
+    <span>{person.role}</span>
+    <nav aria-label="Profiles">
+      <a href={person.github}>GitHub</a>
+      <a href={person.linkedin}>LinkedIn</a>
+    </nav>
+  </div>
+  <h1 class="display" aria-label={person.name}>
+    {[...person.name].map((letter) => <span aria-hidden="true">{letter}</span>)}
+  </h1>
+  <Skyline />
+  <div class="times" role="group" aria-label="Time of day">
+    {times.map((time, i) => (
+      <button type="button" data-set-time={time} aria-pressed={i === 0 ? 'true' : 'false'}>{time}</button>
+    ))}
+  </div>
+</header>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    height: clamp(600px, min(54cqw, 100vh), 1100px);
+    background: var(--sky);
+    color: var(--ink);
+    transition: background-color 1.3s ease, color 1.3s ease;
+  }
+  [data-time='day'] {
+    --sky: #8fd3ff; --ink: #000; --sun: #ffd23f; --sun-x: 43cqw; --sun-y: max(9cqw, 54px); --sun-size: max(19cqw, 104px);
+    --far: #c3b3ff; --mid: #8f78f2; --tall: #6a4fe0; --near: #2a0f8a; --water: #2458d8;
+    --window: #fff; --window-strength: 0.4; --stars: 0;
+  }
+  [data-time='dusk'] {
+    --sky: #ff7a5f; --ink: #000; --sun: #ffd23f; --sun-x: 48cqw; --sun-y: max(24cqw, 144px); --sun-size: max(19cqw, 104px);
+    --far: #e0508a; --mid: #a8327f; --tall: #7a2085; --near: #2a0a55; --water: #53208f;
+    --window: #ffd98a; --window-strength: 0.85; --stars: 0;
+  }
+  [data-time='night'] {
+    --sky: #160a4a; --ink: #fff; --sun: #fff1cf; --sun-x: 12cqw; --sun-y: max(24cqw, 144px); --sun-size: max(8cqw, 56px);
+    --far: #2d1c84; --mid: #241268; --tall: #38249c; --near: #0a0430; --water: #0f0738;
+    --window: #ffd23f; --window-strength: 1; --stars: 0.85;
+  }
+
+  .sun {
+    position: absolute;
+    left: var(--sun-x);
+    top: var(--sun-y);
+    width: var(--sun-size);
+    height: var(--sun-size);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--sun);
+    transition: left 1.4s, top 1.4s, width 1.4s, height 1.4s, background-color 1.3s;
+    transition-timing-function: cubic-bezier(0.3, 0.05, 0.15, 1);
+  }
+
+  .top {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px 32px;
+    padding: 24px var(--gutter) 0;
+    font-size: 17px;
+    font-weight: 500;
+    pointer-events: none; /* the sun can sit behind this row and must stay clickable */
+  }
+  nav { display: flex; gap: 24px; }
+  nav a { padding: 10px 0; margin: -10px 0; pointer-events: auto; }
+
+  @container (width < 440px) {
+    .top { gap: 12px; font-size: 15px; }
+    nav { gap: 14px; }
+  }
+
+  h1 {
+    position: relative;
+    padding: 1.4cqw clamp(12px, 2.6cqw, 34px) 0;
+    font-size: 18.2cqw;
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.055em;
+    white-space: nowrap;
+    cursor: default;
+    pointer-events: none;
+  }
+  h1 span {
+    display: inline-block;
+    white-space: pre;
+    pointer-events: auto;
+    transition: transform 0.9s cubic-bezier(0.2, 1.6, 0.3, 1);
+  }
+  h1 span:hover { transform: translateY(-9%); transition-duration: 0.12s; }
+
+  .times { position: absolute; left: var(--gutter); bottom: 18px; display: flex; gap: 4px; }
+  .times button {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+  .times button[aria-pressed='true'] { background: #fff; color: #000; }
+  .times button:focus-visible { outline-color: #fff; }
+
+  /* These buttons do nothing without JavaScript. */
+  @media (scripting: none) {
+    .times { display: none; }
+    .sun { pointer-events: none; }
+  }
+</style>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('.hero')!;
+  const buttons = [...hero.querySelectorAll<HTMLButtonElement>('[data-set-time]')];
+  const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
+  function setTime(time: string) {
+    hero.dataset.time = time;
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.setTime === time));
+    if (themeColor) themeColor.content = getComputedStyle(hero).getPropertyValue('--sky').trim();
+  }
+
+  for (const button of buttons) button.addEventListener('click', () => setTime(button.dataset.setTime!));
+
+  hero.querySelector('.sun')!.addEventListener('click', () => {
+    const now = buttons.findIndex((button) => button.dataset.setTime === hero.dataset.time);
+    setTime(buttons[(now + 1) % buttons.length]!.dataset.setTime!);
+  });
+
+  // The city shifts a little with the mouse. Touch and reduced motion leave it still.
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  hero.addEventListener('pointermove', (event) => {
+    if (still.matches || event.pointerType === 'touch') return;
+    const box = hero.getBoundingClientRect();
+    hero.style.setProperty('--look', ((event.clientX - box.left) / box.width - 0.5).toFixed(3));
+  });
+</script>

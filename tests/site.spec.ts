@@ -1,0 +1,96 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { hasPlaceholders, person, projects } from '../src/data/site';
+
+const hero = (page: Page) => page.locator('.hero');
+const row = (page: Page, i: number) => page.getByRole('button', { name: projects[i]!.title, exact: true });
+
+let errors: string[];
+test.beforeEach(async ({ page }) => {
+  errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.goto('/');
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+test('shows the name, the skyline and every project', async ({ page }) => {
+  await expect(page.getByRole('heading', { level: 1, name: person.name })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Boston skyline/ })).toBeVisible();
+  for (let i = 0; i < projects.length; i++) await expect(row(page, i)).toBeVisible();
+});
+
+test('changes the time of day with the buttons and with the sun', async ({ page }) => {
+  await expect(hero(page)).toHaveCSS('background-color', 'rgb(143, 211, 255)');
+  await page.getByRole('button', { name: 'dusk' }).click();
+  await expect(hero(page)).toHaveCSS('background-color', 'rgb(255, 122, 95)');
+  await expect(page.getByRole('button', { name: 'dusk' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'day', exact: true })).toHaveAttribute('aria-pressed', 'false');
+
+  const sun = page.getByRole('button', { name: 'Change the time of day' });
+  await sun.press('Enter');
+  await expect(hero(page)).toHaveCSS('background-color', 'rgb(22, 10, 74)');
+  await sun.press('Enter');
+  await expect(hero(page)).toHaveCSS('background-color', 'rgb(143, 211, 255)');
+});
+
+test('opens one project at a time and closes it again', async ({ page }) => {
+  await expect(page.getByText(projects[0]!.text)).toBeVisible();
+  await row(page, 1).click();
+  await expect(row(page, 1)).toHaveAttribute('aria-expanded', 'true');
+  await expect(row(page, 0)).toHaveAttribute('aria-expanded', 'false');
+  // A closed row must also be out of reach for the keyboard and for screen readers.
+  await expect(page.getByRole('link', { name: 'Play it' })).toHaveCount(0);
+  await row(page, 1).click();
+  await expect(row(page, 1)).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('links go to the right places', async ({ page }) => {
+  await expect(page.getByRole('link', { name: 'Play it' })).toHaveAttribute('href', projects[0]!.link!.href);
+  await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', person.github);
+  await expect(page.getByRole('link', { name: 'LinkedIn', exact: true })).toHaveAttribute('href', person.linkedin);
+});
+
+test('has no accessibility problems at any time of day', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const time of ['day', 'dusk', 'night']) {
+    await page.getByRole('button', { name: time, exact: true }).click();
+    for (let i = 0; i < projects.length; i++) {
+      if ((await row(page, i).getAttribute('aria-expanded')) === 'false') await row(page, i).click();
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' ')}`)).toEqual([]);
+    }
+  }
+});
+
+test('stands still when the visitor asks for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('never scrolls sideways, from small phones to wide screens', async ({ page }) => {
+  for (const width of [320, 390, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('stays out of search engines only while there are placeholders', async ({ page }) => {
+  await expect(page.locator('meta[name="robots"][content="noindex"]')).toHaveCount(hasPlaceholders ? 1 : 0);
+});
+
+test('shows every project without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  for (const project of projects) await expect(page.getByText(project.fact).first()).toBeVisible();
+  await context.close();
+});
+
+test('has its own page for wrong addresses', async ({ page }) => {
+  errors = [];
+  const response = await page.goto('/nothing-here');
+  expect(response!.status()).toBe(404);
+  await expect(page.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
+  errors = []; // the browser logs the 404 itself
+});
