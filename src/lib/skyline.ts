@@ -24,21 +24,32 @@ export function farCity(): string {
 }
 
 /** Window grids: left, top, columns, rows. Each one sits on a building drawn in Skyline.astro. */
-const WINDOW_GRIDS = [
-  [264, 262, 4, 11], [392, 240, 4, 12], [336, 308, 3, 8], [554, 276, 4, 9], [1006, 312, 4, 7],
-  [1160, 178, 5, 17], [1086, 230, 3, 13], [914, 150, 4, 18], [1258, 318, 5, 6], [818, 330, 5, 6],
-] as const;
+type Grid = readonly [left: number, top: number, columns: number, rows: number];
 
-export function windows(): string {
+/** Buildings that the train passes in front of. */
+const BEHIND_TRAIN: Grid[] = [
+  [264, 262, 4, 11], [392, 240, 4, 12], [336, 308, 3, 8], [554, 276, 4, 9], [1006, 312, 4, 7], [1160, 178, 5, 17], [818, 330, 5, 6],
+];
+/** Buildings that hide the train as it passes. */
+const BEFORE_TRAIN: Grid[] = [[1086, 230, 3, 13], [914, 150, 4, 18], [1258, 318, 5, 6]];
+
+export function windows(where: 'behind train' | 'before train'): string {
   let d = '';
-  WINDOW_GRIDS.forEach(([left, top, columns, rows], building) => {
+  for (const [left, top, columns, rows] of where === 'behind train' ? BEHIND_TRAIN : BEFORE_TRAIN) {
     for (let c = 0; c < columns; c++) {
       for (let r = 0; r < rows; r++) {
-        const lit = noise(building * 97 + c * 11 + r * 3) > 0.42;
+        const lit = noise(left + c * 11 + r * 3) > 0.42;
         if (lit) d += rect(left + c * 11, top + r * 15, 5, 8);
       }
     }
-  });
+  }
+  return d;
+}
+
+/** The track that carries the train on from the bridge, past every building, and off to the right. */
+export function track(): string {
+  let d = rect(600, 410, 960, 5);
+  for (let x = 806; x < 1560; x += 34) d += rect(x, 414, 5, 30);
   return d;
 }
 
