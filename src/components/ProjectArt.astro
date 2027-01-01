@@ -1,19 +1,37 @@
 ---
-import type { Project } from '../data/site';
+import { projects, type Project } from '../data/site';
+import { columnOf, fewestMoves, KNIGHT, PAWN, rowOf, squares } from '../lib/knight';
+
 interface Props { art: Project['art'] }
 const { art } = Astro.props;
+const offbook = projects.find(({ id }) => id === 'offbook-chess');
 ---
 
-<svg viewBox="0 0 560 380" aria-hidden="true">
+<svg class:list={{ board: art === 'chess' }} viewBox="0 0 560 380" aria-hidden="true">
   {art === 'chess' && (
     <>
       <rect width="560" height="380" fill="#ffd9cf" />
       <path fill="#b3200a" d="M0 0h140v140H0zM280 0h140v140H280zM140 140h140v140H140zM420 140h140v140H420zM0 280h140v100H0zM280 280h140v100H280z" />
-      <g fill-opacity="0.22"><ellipse cx="226" cy="256" rx="62" ry="12" /><ellipse cx="496" cy="256" rx="60" ry="12" /></g>
-      <path fill="#fff" d="M178 250h92v-18h-10c-2-26-8-46-22-62a30 30 0 1 0-28 0c-14 16-20 36-22 62h-10z" />
-      <path fill="#ffc9bc" d="M238 170c14 16 20 36 22 62h10v18h-32z" />
-      <path d="M432 250h108v-20h-10c4-60-12-106-62-116l-8-18-16 24-34 46 18 16 34-18c-2 34-28 46-26 66h-4z" />
-      <circle cx="450" cy="146" r="5" fill="#ff7a5f" />
+      <g class="pawn">
+        <ellipse cx="226" cy="256" rx="62" ry="12" fill-opacity="0.22" />
+        <path fill="#fff" d="M178 250h92v-18h-10c-2-26-8-46-22-62a30 30 0 1 0-28 0c-14 16-20 36-22 62h-10z" />
+        <path fill="#ffc9bc" d="M238 170c14 16 20 36 22 62h10v18h-32z" />
+      </g>
+      {/* Invisible until the puzzle starts. The bottom row is cut off by the edge of the picture. */}
+      {squares.map((square) => {
+        const [x, y, height] = [columnOf(square) * 140, rowOf(square) * 140, rowOf(square) === 2 ? 100 : 140];
+        return (
+          <g class:list={['square', { dark: (columnOf(square) + rowOf(square)) % 2 === 0 }]}>
+            <rect x={x + 5} y={y + 5} width="130" height={height - 10} />
+            <circle class:list={{ 'on-pawn': square === PAWN }} cx={x + (square === PAWN ? 84 : 70)} cy={y + height / 2} r="15" />
+          </g>
+        );
+      })}
+      <g class="knight">
+        <ellipse cx="496" cy="256" rx="60" ry="12" fill-opacity="0.22" />
+        <path d="M432 250h108v-20h-10c4-60-12-106-62-116l-8-18-16 24-34 46 18 16 34-18c-2 34-28 46-26 66h-4z" />
+        <circle cx="450" cy="146" r="5" fill="#ff7a5f" />
+      </g>
     </>
   )}
   {art === 'shapes' && (
@@ -35,11 +53,189 @@ const { art } = Astro.props;
     </>
   )}
 </svg>
+{art === 'chess' && (
+  <div class="puzzle" data-fewest={fewestMoves(KNIGHT, PAWN)}>
+    <p role="status"></p>
+    <template>
+      <div class="ending">
+        {offbook?.link && <a class="solid-link" href={offbook.link.href}>Play {offbook.title}</a>}
+        <button type="button">Play again</button>
+      </div>
+    </template>
+  </div>
+)}
 
 <style>
   /* Always shown whole. It grows with the page, but slower than its column. */
   svg { display: block; width: 100%; max-width: clamp(560px, 36cqw, 760px); aspect-ratio: 560 / 380; }
   @container (width >= 780px) {
     svg { justify-self: end; }
+    .puzzle { grid-column: 2; justify-self: end; }
   }
+
+  /* The script gives the board a role. Without it, this is only a picture. */
+  .board[role] { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .board[role] .knight { cursor: grab; transition: transform 0.45s var(--ease); }
+  .board .knight.held { cursor: grabbing; transition: none; }
+  .knight.refused { animation: refused 0.3s ease; }
+  @keyframes refused { 25% { translate: -7px; } 75% { translate: 7px; } }
+  .pawn { transition: opacity 0.3s ease; }
+  .solved .pawn { opacity: 0; }
+  .board.solved, .board.solved .knight { cursor: default; }
+
+  .square { color: #000; outline: none; }
+  .dark { color: #fff; }
+  .square rect { fill: none; stroke-width: 10; pointer-events: all; }
+  .square:focus-visible rect { stroke: currentColor; }
+  .square circle { display: none; fill: currentColor; }
+  .square.reachable circle { display: block; }
+  .square .on-pawn { fill: #000; }
+
+  .puzzle { width: 100%; max-width: clamp(560px, 36cqw, 760px); margin-top: -14px; font-size: 18px; font-weight: 600; line-height: 1.4; }
+  /* Takes no room until there is something to say, but stays there for screen readers to listen to. */
+  .puzzle:has(p:empty) { position: absolute; }
+  .ending { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+  .ending button { padding: 13px 23px; border: 3px solid #000; background: none; font-weight: 600; }
+  .ending button:hover { text-decoration: underline; text-underline-offset: 4px; }
 </style>
+
+<script>
+  import { columnOf, isKnightMove, KNIGHT, nameOf, PAWN, rowOf, squareAt } from '../lib/knight';
+
+  /** Lowest point of the knight and its size in each row. At full size it would not fit in the top row. */
+  const places = [{ base: 112, size: 0.7 }, { base: 250, size: 1 }, { base: 368, size: 1 }];
+
+  function setUp(board: SVGSVGElement) {
+    const knight = board.querySelector<SVGGElement>('.knight')!;
+    const squares = [...board.querySelectorAll<SVGGElement>('.square')];
+    const puzzle = board.nextElementSibling as HTMLElement;
+    const status = puzzle.querySelector('p')!;
+    const ending = puzzle.querySelector('template')!.content.firstElementChild!;
+    let at = KNIGHT;
+    let moves = 0;
+    let started = false;
+
+    const solved = () => at === PAWN;
+
+    /** Puts the knight on its square, or beside it while it is being dragged. */
+    function place(dx = 0, dy = 0) {
+      const { base, size } = places[rowOf(at)]!;
+      const x = columnOf(at) * 140 + 66 - 486 * size + dx;
+      const y = base - 250 * size + dy;
+      knight.style.transform = `translate(${x}px, ${y}px) scale(${size})`;
+    }
+
+    function update() {
+      board.classList.toggle('solved', solved());
+      squares.forEach((square, i) => {
+        const reachable = started && !solved() && isKnightMove(at, i);
+        const piece = i === at ? 'black knight' : i === PAWN ? 'white pawn' : '';
+        square.classList.toggle('reachable', reachable);
+        square.setAttribute('aria-disabled', String(solved()));
+        square.setAttribute('aria-label', [nameOf(i), piece, reachable && 'the knight can go here'].filter(Boolean).join(', '));
+      });
+    }
+
+    function start(hint = 'Jump to a dot.') {
+      started = true;
+      at = KNIGHT;
+      moves = 0;
+      status.textContent = `Catch the white pawn. ${hint}`;
+      ending.remove();
+      place();
+      update();
+    }
+
+    function moveTo(square: number) {
+      if (solved() || square === at) return;
+      if (!isKnightMove(at, square)) {
+        knight.classList.add('refused');
+        status.textContent = "A knight can't go there. Try a dot.";
+        return;
+      }
+      at = square;
+      moves++;
+      place();
+      update();
+      status.textContent = `Moves: ${moves}`;
+      if (!solved()) return;
+      const fewest = Number(puzzle.dataset.fewest);
+      status.textContent = `Caught in ${moves} moves. ${moves > fewest ? `It can be done in ${fewest}.` : "It can't be done in fewer."}`;
+      puzzle.append(ending);
+    }
+
+    /** Tab reaches one square. The arrow keys go from there. */
+    function setTabStop(square: number) {
+      squares.forEach((other, i) => other.setAttribute('tabindex', i === square ? '0' : '-1'));
+    }
+
+    squares.forEach((square, i) => {
+      square.setAttribute('role', 'button');
+      square.addEventListener('focus', () => setTabStop(i));
+      square.addEventListener('keydown', (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+        if (step) {
+          const next = squareAt(columnOf(i) + step[0]!, rowOf(i) + step[1]!);
+          if (next !== undefined) squares[next]!.focus();
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          if (started) moveTo(i);
+          else start('Pick a dot with the arrow keys, then press Enter.');
+        } else return;
+        event.preventDefault();
+      });
+    });
+    board.setAttribute('role', 'group');
+    board.setAttribute('aria-label', 'Chess puzzle: catch the white pawn with the black knight');
+    board.removeAttribute('aria-hidden');
+    setTabStop(KNIGHT);
+    update();
+
+    // The first click anywhere only starts the puzzle.
+    board.addEventListener('click', (event) => {
+      const target = event.target as Element;
+      const square = knight.contains(target) ? at : squares.indexOf(target.closest<SVGGElement>('.square')!);
+      if (square < 0) return;
+      if (started) moveTo(square);
+      else start();
+    });
+    knight.addEventListener('animationend', () => knight.classList.remove('refused'));
+    ending.querySelector('button')!.addEventListener('click', () => {
+      start();
+      squares[KNIGHT]!.focus();
+    });
+
+    // Only a mouse can drag the knight. A finger taps, so that swiping over the picture still scrolls the page.
+    let drag: { x: number; y: number } | undefined;
+    board.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0 || solved()) return;
+      if (!knight.contains(event.target as Element)) return;
+      if (!started) start();
+      drag = { x: event.clientX, y: event.clientY };
+      board.setPointerCapture(event.pointerId);
+      knight.classList.add('held');
+    });
+    board.addEventListener('pointermove', (event) => {
+      if (!drag) return;
+      const scale = 560 / board.getBoundingClientRect().width;
+      place((event.clientX - drag.x) * scale, (event.clientY - drag.y) * scale);
+    });
+    board.addEventListener('pointerup', (event) => {
+      if (!drag) return;
+      const box = board.getBoundingClientRect();
+      const side = box.width / 4;
+      letGo();
+      const square = squareAt(Math.floor((event.clientX - box.left) / side), Math.floor((event.clientY - box.top) / side));
+      if (square !== undefined) moveTo(square);
+    });
+    board.addEventListener('pointercancel', letGo);
+
+    function letGo() {
+      drag = undefined;
+      knight.classList.remove('held');
+      place();
+    }
+  }
+
+  document.querySelectorAll<SVGSVGElement>('.board').forEach(setUp);
+</script>
