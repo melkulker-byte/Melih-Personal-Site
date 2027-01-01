@@ -1,9 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { hasPlaceholders, person, projects } from '../src/data/site';
+import { hasPlaceholders, person, readyProjects } from '../src/data/site';
+import { finished, sampleSite, unfinished } from './samples';
 
 const hero = (page: Page) => page.locator('.hero');
-const row = (page: Page, i: number) => page.getByRole('button', { name: projects[i]!.title, exact: true });
+const rows = (page: Page) => page.locator('.project button');
 
 let errors: string[];
 test.beforeEach(async ({ page }) => {
@@ -14,10 +15,19 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-test('shows the name, the skyline and every project', async ({ page }) => {
+test('shows the name, the skyline and only the projects that have their words', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: person.name })).toBeVisible();
   await expect(page.getByRole('img', { name: /Boston skyline/ })).toBeVisible();
-  for (let i = 0; i < projects.length; i++) await expect(row(page, i)).toBeVisible();
+  await expect(rows(page)).toHaveText(readyProjects.map((project) => project.title));
+});
+
+test('a project shows up once all its words are in', async ({ page }) => {
+  const response = await page.goto(sampleSite);
+  await expect(rows(page)).toHaveText([...finished, ...readyProjects].map((project) => project.title));
+  const html = await response!.text();
+  for (const { id } of finished) expect(html).toContain(id);
+  for (const { id } of unfinished) expect(html).not.toContain(id);
+  await expect(page.locator('meta[name="robots"][content="noindex"]')).toHaveCount(1);
 });
 
 test('changes the time of day with the buttons and with the sun', async ({ page }) => {
@@ -35,28 +45,32 @@ test('changes the time of day with the buttons and with the sun', async ({ page 
 });
 
 test('opens one project at a time and closes it again', async ({ page }) => {
-  await expect(page.getByText(projects[0]!.text)).toBeVisible();
-  await row(page, 1).click();
-  await expect(row(page, 1)).toHaveAttribute('aria-expanded', 'true');
-  await expect(row(page, 0)).toHaveAttribute('aria-expanded', 'false');
+  await page.goto(sampleSite);
+  const first = page.getByText(finished[0]!.text);
+  await expect(first).toBeVisible();
+  await rows(page).nth(1).click();
+  await expect(rows(page).nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await expect(rows(page).nth(0)).toHaveAttribute('aria-expanded', 'false');
   // A closed row must also be out of reach for the keyboard and for screen readers.
-  await expect(page.getByRole('link', { name: 'Play it' })).toHaveCount(0);
-  await row(page, 1).click();
-  await expect(row(page, 1)).toHaveAttribute('aria-expanded', 'false');
+  await expect(first).toBeHidden();
+  await rows(page).nth(1).click();
+  await expect(rows(page).nth(1)).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('links go to the right places', async ({ page }) => {
-  await expect(page.getByRole('link', { name: 'Play it' })).toHaveAttribute('href', projects[0]!.link!.href);
+  await expect(page.getByRole('link', { name: 'Play it' })).toHaveAttribute('href', readyProjects[0]!.link!.href);
   await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', person.github);
   await expect(page.getByRole('link', { name: 'LinkedIn', exact: true })).toHaveAttribute('href', person.linkedin);
 });
 
 test('has no accessibility problems at any time of day', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // The sample site has more rows, in more colors.
+  await page.goto(sampleSite);
   for (const time of ['day', 'dusk', 'night']) {
     await page.getByRole('button', { name: time, exact: true }).click();
-    for (let i = 0; i < projects.length; i++) {
-      if ((await row(page, i).getAttribute('aria-expanded')) === 'false') await row(page, i).click();
+    for (const row of await rows(page).all()) {
+      if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' ')}`)).toEqual([]);
     }
@@ -103,8 +117,8 @@ test('stays out of search engines only while there are placeholders', async ({ p
 test('shows every project without JavaScript', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto('/');
-  for (const project of projects) await expect(page.getByText(project.fact).first()).toBeVisible();
+  await page.goto(sampleSite);
+  for (const project of [...finished, ...readyProjects]) await expect(page.getByText(project.fact).first()).toBeVisible();
   await context.close();
 });
 

@@ -1,10 +1,10 @@
 ---
-import { projects } from '../data/site';
+import { readyProjects } from '../data/site';
 import ProjectArt from './ProjectArt.astro';
 ---
 
 <main>
-  {projects.map((project, i) => (
+  {readyProjects.map((project, i) => (
     <article class:list={['project', { open: i === 0 }]} style={`--color: ${project.color}`}>
       <h2>
         <button type="button" aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={project.id}>

@@ -15,6 +15,7 @@ export interface Project {
   /** Used in ids, so keep it short, lowercase and unique. */
   id: string;
   title: string;
+  /** What it does, who it helps and the hardest part of building it. */
   text: string;
   /** One result, with a number when there is one. */
   fact: string;
@@ -22,10 +23,9 @@ export interface Project {
   color: string;
   art: 'chess' | 'shapes' | 'bars';
   link?: { label: string; href: string };
-  /** True until the real words are in. Search engines are kept out while any project has it. */
-  placeholder?: boolean;
 }
 
+/** A project stays off the page until its title, text and fact are all filled in. */
 export const projects: Project[] = [
   {
     id: 'offbook-chess',
@@ -38,22 +38,23 @@ export const projects: Project[] = [
   },
   {
     id: 'project-two',
-    title: 'Project two',
-    text: 'Placeholder. What it does, who it helps and the hardest part of building it.',
-    fact: 'One result, with a number',
+    title: '',
+    text: '',
+    fact: '',
     color: '#c3b3ff',
     art: 'shapes',
-    placeholder: true,
   },
   {
     id: 'project-three',
-    title: 'Project three',
-    text: 'Placeholder. What it does, who it helps and the hardest part of building it.',
-    fact: 'One result, with a number',
+    title: '',
+    text: '',
+    fact: '',
     color: '#8fd3ff',
     art: 'bars',
-    placeholder: true,
   },
 ];
 
-export const hasPlaceholders = projects.some((project) => project.placeholder);
+export const readyProjects = projects.filter(({ title, text, fact }) => title && text && fact);
+
+/** Search engines are kept out while any project still waits for its words. */
+export const hasPlaceholders = readyProjects.length < projects.length;

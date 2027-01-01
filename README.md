@@ -17,11 +17,11 @@ npm run dev       # http://localhost:4321
 | --- | --- |
 | `npm run check` | Checks the types |
 | `npm run build` | Builds the site into `dist/` |
-| `npm test` | Builds the site, then tests it in Chromium at computer and phone size. The first time, run `npx playwright install chromium` |
+| `npm test` | Builds the site, then tests it in Chromium at computer and phone size. It also tests a copy with the made-up projects from `tests/samples.ts`, which never go live. The first time, run `npx playwright install chromium` |
 
 ## Change it
 
-- **Words, links and projects:** `src/data/site.ts`. Take `placeholder: true` off a project once its real words are in. While any project has it, the site asks search engines not to list it.
+- **Words, links and projects:** `src/data/site.ts`. A project shows up by itself once its `title`, `text` and `fact` are all filled in. Until then it stays off the page, and the site asks search engines not to list it. Delete a project you don't plan to fill in.
 - **Colors for day, dusk and night:** the top of the styles in `src/components/Hero.astro`.
 - **The drawing:** `src/components/Skyline.astro` for the landmarks, `src/lib/skyline.ts` for the parts that repeat, such as windows and trees.
 - **Project pictures:** `src/components/ProjectArt.astro`.
@@ -29,7 +29,7 @@ npm run dev       # http://localhost:4321
 
 ## Why no React
 
-The page has three buttons and three rows that open. CSS does the animation, so a framework would only make the page heavier. Astro can add React to a single part of the page later, for example for a playable chess board, with `npx astro add react`.
+The page has three buttons and a few rows that open. CSS does the animation, so a framework would only make the page heavier. Astro can add React to a single part of the page later, for example for a playable chess board, with `npx astro add react`.
 
 ## Put it online
 
