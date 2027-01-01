@@ -21,7 +21,11 @@ import ProjectArt from './ProjectArt.astro';
               <p>{project.text}</p>
               <div class="facts">
                 <span>{project.fact}</span>
-                {project.link && <a class="solid-link" href={project.link.href}>{project.link.label}</a>}
+                {project.link && (
+                  <a class="solid-link" href={project.link.href} aria-label={`${project.link.label}: ${project.title}`}>
+                    {project.link.label}
+                  </a>
+                )}
               </div>
             </div>
             <ProjectArt art={project.art} />

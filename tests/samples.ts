@@ -2,7 +2,15 @@ import type { Project } from '../src/data/site';
 
 /** Made-up projects for the tests only. They are never part of the real site. */
 export const finished: Project[] = [
-  { id: 'sample-one', title: 'Sample one', text: 'What sample one does.', fact: 'Fact one', color: '#c3b3ff', art: 'shapes' },
+  {
+    id: 'sample-one',
+    title: 'Sample one',
+    text: 'What sample one does.',
+    fact: 'Fact one',
+    color: '#c3b3ff',
+    art: 'shapes',
+    link: { label: 'Try it', href: 'https://example.com/sample-one' },
+  },
   { id: 'sample-two', title: 'Sample two', text: 'What sample two does.', fact: 'Fact two', color: '#8fd3ff', art: 'bars' },
 ];
 
