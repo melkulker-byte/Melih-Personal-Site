@@ -20,7 +20,9 @@ const times = ['day', 'dusk', 'night'] as const;
   <Skyline />
   <div class="times" role="group" aria-label="Time of day">
     {times.map((time, i) => (
-      <button type="button" data-set-time={time} aria-pressed={i === 0 ? 'true' : 'false'}>{time}</button>
+      <button type="button" data-set-time={time} aria-label={`${time} sky`} aria-pressed={i === 0 ? 'true' : 'false'}>
+        {time}
+      </button>
     ))}
   </div>
 </header>

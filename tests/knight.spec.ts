@@ -203,7 +203,7 @@ test('has no accessibility problems before, during and after the puzzle', async 
   await page.goto(sampleSite);
   await page.getByRole('button', { name: 'Offbook Chess' }).click();
   for (const time of ['day', 'dusk', 'night']) {
-    await page.getByRole('button', { name: time, exact: true }).click();
+    await page.getByRole('button', { name: `${time} sky` }).click();
     await check();
   }
   await square(page, 'd2').press('Enter');

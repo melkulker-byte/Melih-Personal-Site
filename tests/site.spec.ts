@@ -32,10 +32,10 @@ test('a project shows up once all its words are in', async ({ page }) => {
 
 test('changes the time of day with the buttons and with the sun', async ({ page }) => {
   await expect(hero(page)).toHaveCSS('background-color', 'rgb(143, 211, 255)');
-  await page.getByRole('button', { name: 'dusk' }).click();
+  await page.getByRole('button', { name: 'dusk sky' }).click();
   await expect(hero(page)).toHaveCSS('background-color', 'rgb(255, 122, 95)');
-  await expect(page.getByRole('button', { name: 'dusk' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'day', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'dusk sky' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'day sky' })).toHaveAttribute('aria-pressed', 'false');
 
   const sun = page.getByRole('button', { name: 'Change the time of day' });
   await sun.press('Enter');
@@ -58,9 +58,21 @@ test('opens one project at a time and closes it again', async ({ page }) => {
 });
 
 test('links go to the right places', async ({ page }) => {
-  await expect(page.getByRole('link', { name: 'Play it' })).toHaveAttribute('href', readyProjects[0]!.link!.href);
+  await expect(page.getByRole('link', { name: 'Play it: Offbook Chess' })).toHaveAttribute('href', readyProjects[0]!.link!.href);
   await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', person.github);
   await expect(page.getByRole('link', { name: 'LinkedIn', exact: true })).toHaveAttribute('href', person.linkedin);
+});
+
+test('names say what a link opens and what a button changes', async ({ page }) => {
+  // Each name starts with the words on the screen, because people also say those words to click.
+  const names = { day: 'day sky', dusk: 'dusk sky', night: 'night sky', 'Play it': 'Play it: Offbook Chess' };
+  for (const [words, name] of Object.entries(names)) {
+    await expect(page.getByText(words, { exact: true })).toHaveAccessibleName(name);
+  }
+
+  // A new project gets a clear name by itself.
+  await page.goto(sampleSite);
+  await expect(page.getByText('Try it', { exact: true })).toHaveAccessibleName('Try it: Sample one');
 });
 
 test('has no accessibility problems at any time of day', async ({ page }) => {
@@ -68,7 +80,7 @@ test('has no accessibility problems at any time of day', async ({ page }) => {
   // The sample site has more rows, in more colors.
   await page.goto(sampleSite);
   for (const time of ['day', 'dusk', 'night']) {
-    await page.getByRole('button', { name: time, exact: true }).click();
+    await page.getByRole('button', { name: `${time} sky` }).click();
     for (const row of await rows(page).all()) {
       if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
       const { violations } = await new AxeBuilder({ page }).analyze();

@@ -22,6 +22,7 @@ export interface Project {
   /** Background of the open row. Black text must stay readable on it. */
   color: string;
   art: 'chess' | 'shapes' | 'bars';
+  /** The label can be short: screen readers also say the title after it. */
   link?: { label: string; href: string };
 }
 
