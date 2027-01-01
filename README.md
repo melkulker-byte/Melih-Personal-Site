@@ -2,7 +2,7 @@
 
 One page about me and my projects, drawn over the Charles River.
 
-Built with [Astro](https://astro.build), TypeScript and plain CSS. Visitors get finished HTML and about 1 KB of JavaScript, for the time of day buttons and the project rows. The skyline is drawn at build time.
+Built with [Astro](https://astro.build), TypeScript and plain CSS. Visitors get finished HTML and about 4 KB of JavaScript (2 KB compressed), for the time of day buttons, the project rows and the chess puzzle. The skyline is drawn at build time.
 
 ## Run it
 
@@ -24,12 +24,12 @@ npm run dev       # http://localhost:4321
 - **Words, links and projects:** `src/data/site.ts`. A project shows up by itself once its `title`, `text` and `fact` are all filled in. Until then it stays off the page, and the site asks search engines not to list it. Delete a project you don't plan to fill in.
 - **Colors for day, dusk and night:** the top of the styles in `src/components/Hero.astro`.
 - **The drawing:** `src/components/Skyline.astro` for the landmarks, `src/lib/skyline.ts` for the parts that repeat, such as windows and trees.
-- **Project pictures:** `src/components/ProjectArt.astro`.
+- **Project pictures:** `src/components/ProjectArt.astro`. The chess picture is also a small puzzle: click or tap it, then catch the pawn with the knight. The rules are in `src/lib/knight.ts`. If you move a piece in the drawing, change its square there too.
 - **The picture shown when someone shares the link:** `public/social.png`, a 1200 x 630 screenshot.
 
 ## Why no React
 
-The page has three buttons and a few rows that open. CSS does the animation, so a framework would only make the page heavier. Astro can add React to a single part of the page later, for example for a playable chess board, with `npx astro add react`.
+The page has a few buttons, rows that open and one small chess puzzle. CSS does the animation and plain TypeScript does the rest, so a framework would only make the page heavier. Astro can add React to a single part of the page later, if something bigger needs it, with `npx astro add react`.
 
 ## Put it online
 
